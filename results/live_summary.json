@@ -1,0 +1,12 @@
+{
+  "trials": 10,
+  "attacker_blocked": 10,
+  "false_positive_trials": 0,
+  "latency_s_mean": 1.258,
+  "latency_s_std": 0.386,
+  "latency_s_min_max": [
+    0.926,
+    1.983
+  ],
+  "legit_throughput_drop_pct_mean": 1.73
+}

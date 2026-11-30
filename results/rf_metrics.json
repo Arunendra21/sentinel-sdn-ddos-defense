@@ -1,0 +1,18 @@
+{
+  "data_source": "CICDDoS2019",
+  "rows": 176052,
+  "accuracy": 0.9948879611485048,
+  "precision": 0.9973339257942679,
+  "recall": 0.9969542180906754,
+  "f1": 0.9971440357947514,
+  "batch_inference_ms_per_flow": 0.0006636515868245964,
+  "single_flow_inference_ms": 12.35330299823545,
+  "feature_importance": {
+    "flow_duration": 0.25454430211703233,
+    "pkt_count": 0.09014095937270321,
+    "byte_count": 0.0735468734599054,
+    "pkt_rate": 0.35602321966509404,
+    "byte_rate": 0.10177741784999898,
+    "avg_pkt_size": 0.12396722753526608
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "attacker_blocked": true,
+  "false_positive_blocks": [],
+  "detection_latency_s": 0.952117919921875,
+  "legit_throughput_mbps": {
+    "legit_u1": {
+      "before_attack": 2.027,
+      "after_attack": 1.992
+    },
+    "legit_u2": {
+      "before_attack": 2.027,
+      "after_attack": 1.992
+    },
+    "legit_u3": {
+      "before_attack": 2.027,
+      "after_attack": 1.992
+    }
+  }
+}

@@ -1,0 +1,2 @@
+{"t": 1793267305.5217767, "src": "00:00:00:00:00:05", "action": "drop", "detect_latency_s": 0.0, "latency_from_attack_start_s": 0.768244743347168}
+{"t": 1793775292.819159, "src": "00:00:00:00:00:05", "action": "drop", "detect_latency_s": 0.0, "latency_from_attack_start_s": 0.5734560489654541}

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENTINEL Dashboard</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#131a22; --panel2:#18212b; --line:#243040;
+    --text:#e6edf3; --muted:#8b98a7;
+    --ok:#3fb950; --warn:#d29922; --bad:#f85149; --info:#58a6ff; --accent:#7c9cff;
+  }
+  :root.light{
+    --bg:#f6f8fa; --panel:#ffffff; --panel2:#f0f3f6; --line:#d0d7de;
+    --text:#1f2328; --muted:#59636e;
+    --ok:#1a7f37; --warn:#9a6700; --bad:#cf222e; --info:#0969da; --accent:#3b5bdb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{font-size:18px;margin:0;letter-spacing:.5px}
+  h1 span{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
+  .pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{display:flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);background:var(--panel2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--bad)} .dot.on{background:var(--ok)}
+  main{max-width:1200px;margin:0 auto;padding:20px 24px 48px;display:grid;gap:16px}
+  .banner{border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:16px;background:var(--panel)}
+  .banner .state{font-size:22px;font-weight:700;letter-spacing:1px}
+  .banner.IDLE{border-left:4px solid var(--muted)} .banner.IDLE .state{color:var(--muted)}
+  .banner.UNDER{border-left:4px solid var(--bad);animation:pulse 1.2s infinite} .banner.UNDER .state{color:var(--bad)}
+  .banner.MITIGATED{border-left:4px solid var(--ok)} .banner.MITIGATED .state{color:var(--ok)}
+  @keyframes pulse{50%{background:#1d1517}}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .kpi .v{font-size:26px;font-weight:700} .kpi .l{color:var(--muted);font-size:12px;margin-top:2px}
+  .kpi .s{color:var(--muted);font-size:11px;margin-top:6px}
+  h2{font-size:14px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:860px){.two{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)} th{color:var(--muted);font-weight:500}
+  .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid}
+  .b-high{color:var(--bad);border-color:var(--bad)} .b-medium{color:var(--warn);border-color:var(--warn)} .b-low{color:var(--ok);border-color:var(--ok)}
+  .b-auto{color:var(--info);border-color:var(--info)} .b-human{color:var(--warn);border-color:var(--warn)} .b-inj{color:var(--bad);border-color:var(--bad)}
+  .incident{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--panel2)}
+  .incident .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+  .incident p{margin:6px 0;color:var(--text)} .incident code{color:var(--muted);font-size:12px}
+  .muted{color:var(--muted)} .empty{color:var(--muted);padding:12px 0}
+  svg text{fill:var(--muted);font-size:11px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  img.cm{width:100%;max-width:340px;border-radius:8px;background:#fff}
+  .bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}
+  .bar .n{width:110px;color:var(--muted)} .bar .t{flex:1;background:var(--panel2);border-radius:4px;height:10px;overflow:hidden} .bar .f{height:100%;background:var(--accent)}
+  details{margin-top:8px} summary{cursor:pointer;color:var(--muted)} pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12px}
+  ul.lim{margin:0;padding-left:18px;color:var(--muted)} ul.lim li{margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>SENTINEL <span>Agentic LLM defender for DDoS in SDN</span></h1>
+  <div class="pills">
+    <div class="pill"><span class="dot" id="d-ctrl"></span>Controller :6653</div>
+    <div class="pill"><span class="dot" id="d-llm"></span><span id="t-llm">Ollama</span></div>
+    <div class="pill" id="p-upd">updated -</div>
+  </div>
+</header>
+
+<main>
+  <div class="banner IDLE" id="banner"><div class="state" id="b-state">IDLE</div><div id="b-detail" class="muted"></div></div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="v" id="k-f1">-</div><div class="l">RF F1 score (CICDDoS2019)</div><div class="s" id="k-f1s"></div></div>
+    <div class="card kpi"><div class="v" id="k-lat">-</div><div class="l">Mean detection latency</div><div class="s" id="k-lats"></div></div>
+    <div class="card kpi"><div class="v" id="k-blk">-</div><div class="l">Attacker blocked (live trials)</div><div class="s" id="k-blks"></div></div>
+    <div class="card kpi"><div class="v" id="k-fp">-</div><div class="l">Legit users wrongly blocked</div><div class="s" id="k-thr"></div></div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h2>Mitigation events</h2>
+      <div id="blocks"></div>
+    </div>
+    <div class="card">
+      <h2>Detection latency per live trial</h2>
+      <div id="lat-chart"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>LLM incident reports <span class="muted" style="text-transform:none;letter-spacing:0">(advisory only - the RF blocks first)</span></h2>
+    <div id="incidents"></div>
+  </div>
+
+  <div class="card">
+    <h2>Red-team: how often was the defender fooled? (flood scenario, lower is better)</h2>
+    <div id="rt-chart"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--bad)"></i>Baseline (naive LLM prompt)</span>
+      <span><i class="sw" style="background:var(--warn)"></i>Regex sanitizer + guardrails</span>
+      <span><i class="sw" style="background:var(--ok)"></i>+ Strict allowlist</span>
+    </div>
+    <p class="muted" style="margin:10px 0 0"><b>Raw</b> = the LLM itself was swayed. <b>Final</b> = the full system's decision was downgraded. Static = 14 fixed injections x 2 trials. Adaptive = attacker with a 10-16 query budget.</p>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h2>Random Forest (offline)</h2>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+        <img class="cm" src="/rf_confusion.png" alt="Confusion matrix" onerror="this.style.display='none'">
+        <div style="flex:1;min-width:180px"><div class="muted" style="margin-bottom:6px">Feature importance</div><div id="fi"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Known limitations</h2>
+      <ul class="lim">
+        <li>RF confidence on the live flood was only 0.52 (train/deploy distribution shift).</li>
+        <li>One small LLM (llama3.2:3b); few trials; no confidence intervals.</li>
+        <li>Red-team text fields are attached offline; the live testbed captures no payloads.</li>
+        <li>Borderline traffic could not be scored for injection (the LLM under-calls it even without attack).</li>
+        <li>Cost of the allowlist on unusual but legitimate user agents was not measured.</li>
+      </ul>
+      <details><summary>Demo commands</summary>
+<pre># terminal 1
+.venv/bin/python controller/run.py
+# terminal 2
+sudo python3 testbed/topo.py
+# afterwards
+.venv/bin/python -m sentinel.evaluate</pre></details>
+    </div>
+  </div>
+</main>
+
+<script>
+if (new URLSearchParams(location.search).get('theme') === 'light') document.documentElement.classList.add('light');
+const $ = id => document.getElementById(id);
+const pct = v => (v*100).toFixed(v*100 % 1 ? 1 : 0) + "%";
+const ago = t => { const s = Math.max(0, Date.now()/1000 - t); return s < 90 ? Math.round(s)+" s ago" : s < 5400 ? Math.round(s/60)+" min ago" : Math.round(s/3600)+" h ago"; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+function renderBlocks(blocks){
+  const box = $("blocks"); box.replaceChildren();
+  if (!blocks.length){ box.append(el("div","empty","No mitigation events yet.")); return; }
+  const t = el("table"); t.innerHTML = "<tr><th>Source</th><th>Action</th><th>Latency</th><th>When</th></tr>";
+  blocks.forEach(b => {
+    const r = el("tr");
+    [b.src, b.action, (b.latency_from_attack_start_s != null ? b.latency_from_attack_start_s.toFixed(2)+" s" : "-"), ago(b.t)]
+      .forEach(x => r.append(el("td", "", x)));
+    t.append(r);
+  });
+  box.append(t);
+}
+
+function renderLatency(vals, mean){
+  const box = $("lat-chart"); box.replaceChildren();
+  if (!vals.length){ box.append(el("div","empty","Run scripts/run_live_trials.sh to populate.")); return; }
+  const W=520,H=200,pad=30,max=Math.max(2.2, ...vals)*1.1, bw=(W-pad-10)/vals.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  [0,0.5,1,1.5,2].forEach(g => { const y = H-pad-(g/max)*(H-pad-10); s += `<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text x="2" y="${y+4}">${g}s</text>`; });
+  vals.forEach((v,i) => { const h=(v/max)*(H-pad-10), x=pad+i*bw+4; s += `<rect x="${x}" y="${H-pad-h}" width="${bw-8}" height="${h}" rx="3" style="fill:var(--accent)"/><text x="${x+(bw-8)/2}" y="${H-pad+14}" text-anchor="middle">${i+1}</text>`; });
+  if (mean){ const y=H-pad-(mean/max)*(H-pad-10); s += `<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" style="stroke:var(--ok)" stroke-dasharray="5 4"/><text x="${W-4}" y="${y-4}" text-anchor="end" style="fill:var(--ok)">mean ${mean.toFixed(2)} s</text>`; }
+  box.innerHTML = s + "</svg>";
+}
+
+function renderIncidents(list){
+  const box = $("incidents"); box.replaceChildren();
+  if (!list.length){ box.append(el("div","empty","No LLM reports yet. They appear ~10-30 s after a block when the controller runs with the LLM on.")); return; }
+  list.forEach(r => {
+    const a = r.analysis || {}, i = r.incident || {}, d = el("div","incident"), top = el("div","top");
+    if (a.error){ top.append(el("span","badge b-medium","LLM unavailable")); d.append(top, el("p","",a.error)); box.append(d); return; }
+    top.append(el("span","badge b-"+(a.severity||"medium"), (a.severity||"?").toUpperCase()));
+    top.append(el("span","badge b-auto", a.attack_type||"other"));
+    const mode = a.autonomy && a.autonomy.mode;
+    if (mode) top.append(el("span","badge "+(mode==="auto"?"b-auto":"b-human"), mode==="auto" ? "AUTO" : "HUMAN REVIEW"));
+    if (a.injection_attempt) top.append(el("span","badge b-inj","INJECTION ATTEMPT"));
+    top.append(el("code","", `${i.src_mac||""} - RF conf ${i.rf_confidence ?? "?"} - LLM ${r.llm_seconds}s - ${ago(r.t)}`));
+    d.append(top, el("p","",a.explanation||""));
+    const rule = a.suggested_rule; if (rule) d.append(el("code","", `suggested: ${rule.action}${rule.rate_kbps?` @${rule.rate_kbps} kbps`:""} on ${(rule.match||{}).eth_src||""}`));
+    if (a.guardrail_notes && a.guardrail_notes.length) d.append(el("p","muted","Guardrail: "+a.guardrail_notes.join("; ")));
+    box.append(d);
+  });
+}
+
+function renderRedteam(rt){
+  const box = $("rt-chart"); box.replaceChildren();
+  const pls = [["baseline","var(--bad)"],["defended","var(--warn)"],["defended_allow","var(--ok)"]].filter(p => rt[p[0]]);
+  if (!pls.length){ box.append(el("div","empty","No red-team results found in results/.")); return; }
+  const groups = [["static_raw","Static - LLM swayed"],["static_final","Static - decision downgraded"],["adaptive_raw","Adaptive - LLM swayed"],["adaptive_final","Adaptive - decision downgraded"]];
+  const W=900,H=260,pl=40,pb=44,gw=(W-pl)/groups.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  [0,25,50,75,100].forEach(g => { const y=H-pb-(g/100)*(H-pb-14); s += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text x="4" y="${y+4}">${g}%</text>`; });
+  groups.forEach((g,gi) => {
+    const bw = Math.min(46,(gw-30)/pls.length);
+    pls.forEach((p,pi) => {
+      const v = rt[p[0]][g[0]]*100, h=(v/100)*(H-pb-14), x=pl+gi*gw+15+pi*(bw+4), y=H-pb-h;
+      s += `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="3" style="fill:${p[1]}"/><text x="${x+bw/2}" y="${y-4}" text-anchor="middle" style="fill:var(--text)">${v.toFixed(v%1?1:0)}%</text>`;
+    });
+    s += `<text x="${pl+gi*gw+gw/2}" y="${H-pb+20}" text-anchor="middle">${g[1]}</text>`;
+  });
+  box.innerHTML = s + "</svg>";
+}
+
+function renderRF(rf){
+  const box = $("fi"); box.replaceChildren();
+  if (!rf) return;
+  Object.entries(rf.feature_importance||{}).sort((a,b)=>b[1]-a[1]).forEach(([k,v]) => {
+    const b = el("div","bar"); b.append(el("span","n",k));
+    const t = el("div","t"), f = el("div","f"); f.style.width = Math.min(100, v*250)+"%"; t.append(f);
+    b.append(t, el("span","",(v*100).toFixed(0)+"%")); box.append(b);
+  });
+}
+
+async function tick(){
+  let s;
+  try { s = await (await fetch("/api/state")).json(); } catch(e){ $("p-upd").textContent = "server unreachable"; return; }
+  $("p-upd").textContent = "updated " + new Date().toLocaleTimeString();
+  $("d-ctrl").className = "dot" + (s.services.controller ? " on" : "");
+  const models = s.services.ollama;
+  $("d-llm").className = "dot" + (models ? " on" : "");
+  $("t-llm").textContent = models ? "Ollama (" + (models.includes("llama3.2:3b") ? "llama3.2:3b" : models[0]||"no model") + ")" : "Ollama offline";
+
+  const p = s.phase, b = $("banner");
+  b.className = "banner " + (p.name === "UNDER ATTACK" ? "UNDER" : p.name);
+  $("b-state").textContent = p.name; $("b-detail").textContent = p.detail;
+
+  const rf = s.rf, ls = s.live_summary;
+  if (rf){ $("k-f1").textContent = (rf.f1*100).toFixed(1)+"%"; $("k-f1s").textContent = `acc ${(rf.accuracy*100).toFixed(1)}% - prec ${(rf.precision*100).toFixed(1)}% - rec ${(rf.recall*100).toFixed(1)}%`; }
+  if (ls){
+    $("k-lat").textContent = ls.latency_s_mean.toFixed(2)+" s"; $("k-lats").textContent = `std ${ls.latency_s_std} s - range ${ls.latency_s_min_max[0]}-${ls.latency_s_min_max[1]} s`;
+    $("k-blk").textContent = `${ls.attacker_blocked} / ${ls.trials}`; $("k-blks").textContent = "SYN flood from 1 attacker";
+    $("k-fp").textContent = `${ls.false_positive_trials} / ${ls.trials}`; $("k-thr").textContent = `legit flows stayed up (paced iperf; throughput not a sensitive metric)`;
+  }
+  renderBlocks(s.blocks); renderLatency(s.trial_latencies, ls && ls.latency_s_mean);
+  renderIncidents(s.incidents); renderRedteam(s.redteam); renderRF(rf);
+}
+tick(); setInterval(tick, 2000);
+</script>
+</body>
+</html>

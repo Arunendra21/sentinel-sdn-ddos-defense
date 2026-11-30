@@ -1,0 +1,8 @@
+scikit-learn==1.9.1   # the shipped model was saved with this version
+joblib
+pandas
+numpy
+matplotlib
+os-ken==4.2.2         # maintained fork of Ryu (SDN controller)
+eventlet
+scapy
