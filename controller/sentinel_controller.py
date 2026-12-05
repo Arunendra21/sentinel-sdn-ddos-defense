@@ -28,6 +28,9 @@ DROP_PRIORITY = 100
 USE_LLM = os.environ.get("SENTINEL_USE_LLM", "1") == "1"
 BLOCK_TTL_S = 60                   # self-heal: drop rules expire; a still-attacking source is simply re-detected
 MIN_PKTS = 20                      # ignore tiny flows (no evidence yet)
+# SENTINEL_RECORD_TRACES=1 writes every poll's flow counters to results/flow_traces.jsonl
+# (unlabelled testbed traffic for the sequence encoder, see sentinel/train_jepa.py)
+RECORD_TRACES = os.environ.get("SENTINEL_RECORD_TRACES", "0") == "1"
 
 
 class SentinelController(app_manager.OSKenApp):
@@ -41,6 +44,7 @@ class SentinelController(app_manager.OSKenApp):
         self.blocked, self.first_seen = {}, {}      # blocked: src -> time of block
         self.log_path = RESULTS_DIR / "mitigation_log.jsonl"
         RESULTS_DIR.mkdir(exist_ok=True)
+        self.run_id = time.time()
         hub.spawn(self._poll_loop)
 
     # ---- switch plumbing -------------------------------------------------
@@ -87,6 +91,8 @@ class SentinelController(app_manager.OSKenApp):
         now0 = time.time()
         for m in [m for m, t in self.blocked.items() if now0 - t > BLOCK_TTL_S]:
             del self.blocked[m]; self.first_seen.pop(m, None)      # rule expired on the switch -> allow re-detection
+        if RECORD_TRACES:
+            self._record_traces(dp, ev.msg.body, now0)
         rows, srcs = [], []
         for st in ev.msg.body:
             src = st.match.get("eth_src")
@@ -106,6 +112,24 @@ class SentinelController(app_manager.OSKenApp):
                 self._block(dp, src, now)
                 if USE_LLM:
                     hub.spawn(self._explain, src, row, float(p))
+
+    def _record_traces(self, dp, body, now):
+        """Append one line per learned flow per poll. attack_start is filled only once topo.py
+        has written it during this run (older files belong to earlier runs)."""
+        try:
+            t_atk = json.loads((RESULTS_DIR / "attack_start.json").read_text())["t"]
+            t_atk = t_atk if t_atk >= self.run_id else None
+        except Exception:
+            t_atk = None
+        with open(RESULTS_DIR / "flow_traces.jsonl", "a") as f:
+            for st in body:
+                src, dst = st.match.get("eth_src"), st.match.get("eth_dst")
+                if st.priority != 1 or src is None:
+                    continue
+                f.write(json.dumps({"run": self.run_id, "t": now, "dpid": dp.id, "src": src, "dst": dst,
+                                    "duration": st.duration_sec + st.duration_nsec / 1e9,
+                                    "pkts": st.packet_count, "bytes": st.byte_count,
+                                    "attack_start": t_atk}) + "\n")
 
     def _block(self, dp, src_mac, now):
         p = dp.ofproto_parser
