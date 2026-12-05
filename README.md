@@ -96,6 +96,46 @@ The spread follows the 2 second polling interval: the attack is caught by whiche
 
 The key finding: a keyword filter and a fenced prompt were not enough for a small model. Believable phrases such as a "nightly backup agent" still persuaded it. Removing free text with a strict allowlist closed that channel.
 
+### Extension: self-supervised flow encoder (Flow-JEPA)
+
+Two follow-up experiments test a self-supervised sequence encoder based on the Joint-Embedding Predictive Architecture (JEPA). It reads the last 4 polls (8 s) of a flow, not one snapshot. During pretraining, part of each window is hidden, and the model predicts the embedding of the hidden part instead of raw counters. No labels are needed.
+
+The CIC flows are first replayed as the counters an OpenFlow switch would report every 2 s. Header bytes are added back because CIC counts payload only and OpenFlow counts whole frames. That way, offline and live inputs are built the same way.
+
+**Experiment 1: closing the dataset-to-testbed gap** (`sentinel/train_jepa.py`). The models are pretrained on CIC plus unlabelled testbed traffic and evaluated on held-out testbed windows. No traces have been recorded yet, so the testbed is the simulator in `sentinel/flow_seq.py` (iperf3 users and an hping3 SYN flood, following `testbed/topo.py`).
+
+| Model (testbed, held out) | F1 | False positive rate | Mean confidence on attacks |
+|---|---|---|---|
+| Random Forest (shipped) | 0.897 | 0.1% | 0.49 |
+| Flow-JEPA, CIC + unlabelled testbed, no testbed labels | 0.193 | 12.2% | 0.15 |
+| Flow-JEPA, CIC + unlabelled testbed + 50 labelled testbed windows | **0.940** | 4.9% | **0.98** |
+| Same 50 labels on raw windows (no pretraining) | 0.899 | 8.9% | 0.93 |
+
+What this shows, and what it does not:
+
+- The simulator reproduces the live problem: the shipped forest's mean confidence on attacks is 0.49, close to the 0.52 measured live.
+- Zero-shot transfer from CIC fails for every model trained on replayed CIC windows. CIC labels 5-tuple flows of a few packets each, while the switch sees one large flow per MAC pair.
+- With 50 labelled testbed windows, the pretrained encoder beats the same probe on raw windows (F1 0.940 vs 0.899, false positives 4.9% vs 8.9%) and is far more confident on attacks than the shipped forest.
+- A Random Forest trained on testbed labels alone matches or beats the encoder at every label budget from 10 to 500 (`label_efficiency` in `results/jepa_metrics.json`). The simulated testbed is too easy to show a label-efficiency gain. Recorded traces are needed to settle this.
+
+**Experiment 2: attack types never seen in training** (`sentinel/jepa_zero_day.py`). Models train on benign and Syn only, then face UDP-lag and DrDoS_NTP. Each anomaly threshold flags 2% of benign validation flows.
+
+| Detector | Benign FPR | Syn | UDP-lag | DrDoS_NTP |
+|---|---|---|---|---|
+| Random Forest (known types only) | 3.0% | 99.9% | 86.9% | **0.0%** |
+| Random Forest OR Isolation Forest | 4.4% | 99.9% | 87.1% | **88.8%** |
+| Random Forest OR Flow-JEPA prediction error | 4.7% | 99.9% | 86.9% | 0.1% |
+| Random Forest OR Flow-JEPA embedding distance | 5.2% | 99.9% | 87.1% | 0.5% |
+
+- The forest misses NTP reflection completely. Its packets are large, so it looks nothing like a SYN flood.
+- A plain Isolation Forest beside the forest recovers 88.8% of NTP for 1.4 points of extra false positives. This is the practical result.
+- Flow-JEPA scores do not help here (AUROC 0.59 to 0.64, against 0.77 for Isolation Forest). The first version showed dimensional collapse (effective embedding rank about 3); adding variance and covariance terms fixed the rank (about 12) but not the scores. With 8 numbers per poll, the raw features already hold the signal, and the learned embeddings do not add to it.
+
+![Flow-JEPA on the testbed](results/jepa_domain_shift.png)
+![Unseen attack types](results/jepa_zero_day.png)
+
+To repeat the first experiment on real traffic, start the controller with `SENTINEL_RECORD_TRACES=1` during a few testbed runs. It writes `results/flow_traces.jsonl`, and `train_jepa.py` uses those traces instead of the simulator.
+
 ## How each part works
 
 ### 1. Features (`sentinel/features.py`)
@@ -137,7 +177,8 @@ A read-only page served only on localhost. It shows attack status, latency, LLM 
 ## Project layout
 
 ```
-sentinel/     features, training, LLM agent, defences, red team, evaluation
+sentinel/     features, training, LLM agent, defences, red team, evaluation,
+              Flow-JEPA encoder (flow_seq.py, jepa.py, train_jepa.py, jepa_zero_day.py)
 controller/   SDN controller and its launcher
 testbed/      Mininet topology and traffic
 dashboard/    web dashboard
@@ -196,6 +237,9 @@ sudo bash scripts/run_live_trials.sh 10      # repeat 10 live trials
 .venv/bin/python -m sentinel.llm_agent       # try the LLM analyst on a sample incident
 bash scripts/run_redteam2.sh                 # adaptive and borderline red team
 bash scripts/run_redteam3.sh                 # allowlist evaluation
+.venv/bin/python -m sentinel.train_jepa      # Flow-JEPA: dataset-to-testbed experiment (about 10 min on CPU)
+.venv/bin/python -m sentinel.jepa_zero_day   # Flow-JEPA: unseen attack types
+SENTINEL_RECORD_TRACES=1 .venv/bin/python controller/run.py   # record testbed traces for the encoder
 ```
 
 Note that the scripts write into `results/` and will overwrite the shipped files.
@@ -213,6 +257,7 @@ Note that the scripts write into `results/` and will overwrite the shipped files
 7. Borderline traffic could not be scored for injection, because the model rates it low even without an attack.
 8. The cost of the allowlist on unusual but legitimate text was not measured.
 9. The timed live trials ran with the LLM off.
+10. The Flow-JEPA testbed results come from a simulator, not recorded traffic, and the CIC poll replay is an approximation, because CIC has no per-poll counters.
 
 ## Future work
 
@@ -221,6 +266,7 @@ Note that the scripts write into `results/` and will overwrite the shipped files
 3. Study polling interval against latency and controller load.
 4. Add source address entropy as a feature.
 5. Repeat the red team with larger models, more trials and real captured payloads.
+6. Record real testbed traces and repeat the Flow-JEPA experiment on them; deploy Isolation Forest beside the forest for unseen attack types.
 
 ## References
 

@@ -28,6 +28,8 @@
 !/results/mitigation_log.jsonl
 !/results/run_eval.json
 !/results/attack_start.json
+!/results/jepa_*.json
+!/results/jepa_*.png
 
 __pycache__/
 *.pyc

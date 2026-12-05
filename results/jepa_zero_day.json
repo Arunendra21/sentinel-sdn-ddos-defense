@@ -1,0 +1,113 @@
+{
+  "known_types": [
+    "BENIGN",
+    "Syn"
+  ],
+  "unseen_types": [
+    "UDP-lag",
+    "DrDoS_NTP"
+  ],
+  "threshold_rule": "2% of benign validation windows",
+  "n": {
+    "train": 40923,
+    "val": 5846,
+    "test_known": 11693,
+    "unseen": 58323
+  },
+  "epochs": 20,
+  "pretrain_loss": [
+    0.6071339765957274,
+    0.23057972886221934,
+    0.16197139204977265,
+    0.134059337765955,
+    0.11593954846500706,
+    0.10605894751549845,
+    0.09990222949305345,
+    0.09074173488719307,
+    0.08629120261302177,
+    0.08191713925929048,
+    0.07730516192810255,
+    0.07377850382087651,
+    0.07089966387696342,
+    0.06818752701861958,
+    0.06622204137141062,
+    0.06497416595421301,
+    0.06361630438277761,
+    0.06290921238407264,
+    0.0626383942687753,
+    0.061984950011255216
+  ],
+  "detectors": {
+    "Random Forest (known types only)": {
+      "benign_false_positive_rate": 0.029786081776333604,
+      "known_syn_recall": 0.998875,
+      "recall_UDP-lag": 0.8689625061398243,
+      "recall_DrDoS_NTP": 0.000425,
+      "recall_all_unseen": 0.2732884110899645
+    },
+    "Isolation Forest": {
+      "auroc_unseen_vs_benign": 0.7650342205913518,
+      "threshold": 0.7087008054734553,
+      "benign_false_positive_rate": 0.014351475764960736,
+      "known_syn_recall": 0.0,
+      "recall_UDP-lag": 0.001691862686241336,
+      "recall_DrDoS_NTP": 0.8873,
+      "recall_all_unseen": 0.609073607324726
+    },
+    "Random Forest OR Isolation Forest": {
+      "benign_false_positive_rate": 0.044137557541294344,
+      "known_syn_recall": 0.998875,
+      "recall_UDP-lag": 0.8706543688260656,
+      "recall_DrDoS_NTP": 0.887725,
+      "recall_all_unseen": 0.8823620184146906
+    },
+    "Isolation Forest (poll snapshot)": {
+      "auroc_unseen_vs_benign": 0.7561019269148566,
+      "threshold": 0.7371806860872571,
+      "benign_false_positive_rate": 0.012455997833739508,
+      "known_syn_recall": 0.0,
+      "recall_UDP-lag": 0.006767450744965344,
+      "recall_DrDoS_NTP": 0.768125,
+      "recall_all_unseen": 0.528933696826295
+    },
+    "Random Forest OR Isolation Forest (poll snapshot)": {
+      "benign_false_positive_rate": 0.04224207961007311,
+      "known_syn_recall": 0.998875,
+      "recall_UDP-lag": 0.8748567374338263,
+      "recall_DrDoS_NTP": 0.76855,
+      "recall_all_unseen": 0.8019477736056101
+    },
+    "Flow-JEPA prediction error": {
+      "auroc_unseen_vs_benign": 0.5933511680349235,
+      "threshold": 0.22020640969276428,
+      "benign_false_positive_rate": 0.017059301380991064,
+      "known_syn_recall": 0.0025,
+      "recall_UDP-lag": 0.008186432352780658,
+      "recall_DrDoS_NTP": 0.000125,
+      "recall_all_unseen": 0.002657613634415239
+    },
+    "Random Forest OR Flow-JEPA prediction error": {
+      "benign_false_positive_rate": 0.04657460059572163,
+      "known_syn_recall": 0.998875,
+      "recall_UDP-lag": 0.8693445396496207,
+      "recall_DrDoS_NTP": 0.00055,
+      "recall_all_unseen": 0.2734941618229515
+    },
+    "Flow-JEPA embedding distance": {
+      "auroc_unseen_vs_benign": 0.6394101127042401,
+      "threshold": 4.206184496879572,
+      "benign_false_positive_rate": 0.02247495261305172,
+      "known_syn_recall": 0.000375,
+      "recall_UDP-lag": 0.004802706980297986,
+      "recall_DrDoS_NTP": 0.004525,
+      "recall_all_unseen": 0.004612245597791609
+    },
+    "Random Forest OR Flow-JEPA embedding distance": {
+      "benign_false_positive_rate": 0.05199025182778229,
+      "known_syn_recall": 0.999,
+      "recall_UDP-lag": 0.8705452163946952,
+      "recall_DrDoS_NTP": 0.00495,
+      "recall_all_unseen": 0.27688904891723676
+    }
+  }
+}
